@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("lg-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>LeaseGuard — AWS Architecture &amp; Free-Tier Design Document</title>
+  <style>
+    :root {
+      --bg-light: #f8f9fc;      --bg-dark: #090d14;
+      --surface-light: #ffffff; --surface-dark: #101723;
+      --surface-2-light: #f1f4f9;--surface-2-dark: #162031;
+      --border-light: #dbe3ef;  --border-dark: #263349;
+      --text-light: #0f172a;    --text-dark: #e8eef8;
+      --muted-light: #475569;   --muted-dark: #94a3b8;
+      --accent-light: #d97706;  --accent-dark: #fbbf24;
+      --accent-soft-light: #fffbeb; --accent-soft-dark: rgba(251, 191, 36, 0.12);
+
+      --aws-light: #c2410c;     --aws-dark: #fb923c;
+      --edge-light: #0369a1;    --edge-dark: #38bdf8;
+      --compute-light: #0f766e; --compute-dark: #2dd4bf;
+      --data-light: #6d28d9;    --data-dark: #a78bfa;
+      --safe-light: #15803d;    --safe-dark: #4ade80;
+      --risk-light: #be123c;    --risk-dark: #fb7185;
+
+      --bg: var(--bg-light); --surface: var(--surface-light); --surface-2: var(--surface-2-light);
+      --border: var(--border-light); --text: var(--text-light); --muted: var(--muted-light);
+      --accent: var(--accent-light); --accent-soft: var(--accent-soft-light);
+      --aws: var(--aws-light); --edge: var(--edge-light); --compute: var(--compute-light);
+      --data: var(--data-light); --safe: var(--safe-light); --risk: var(--risk-light);
+      --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.05);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color-scheme: light dark;
+      accent-color: var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark); --surface: var(--surface-dark); --surface-2: var(--surface-2-dark);
+        --border: var(--border-dark); --text: var(--text-dark); --muted: var(--muted-dark);
+        --accent: var(--accent-dark); --accent-soft: var(--accent-soft-dark);
+        --aws: var(--aws-dark); --edge: var(--edge-dark); --compute: var(--compute-dark);
+        --data: var(--data-dark); --safe: var(--safe-dark); --risk: var(--risk-dark);
+        --shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.35);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+        --aws: light-dark(var(--aws-light), var(--aws-dark));
+        --edge: light-dark(var(--edge-light), var(--edge-dark));
+        --compute: light-dark(var(--compute-light), var(--compute-dark));
+        --data: light-dark(var(--data-light), var(--data-dark));
+        --safe: light-dark(var(--safe-light), var(--safe-dark));
+        --risk: light-dark(var(--risk-light), var(--risk-dark));
+        --shadow: light-dark(
+          0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.05),
+          0 1px 2px rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.35)
+        );
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+    :root { scrollbar-color: var(--border) transparent; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: var(--text); line-height: 1.6; }
+    svg { display: block; max-inline-size: 100%; height: auto; }
+    code, pre { font-family: var(--font-mono); }
+    code:not(pre code) { padding: 0.1rem 0.36rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; font-size: 0.84em; }
+    pre { margin: 0; padding: 1rem 1.1rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; overflow-x: auto; font-size: 0.81rem; line-height: 1.55; }
+
+    .shell { display: grid; grid-template-columns: 262px minmax(0, 1fr); min-block-size: 100dvh; }
+    .sidebar {
+      position: sticky; inset-block-start: 0; block-size: 100dvh; overflow-y: auto;
+      scrollbar-gutter: stable; overscroll-behavior: contain;
+      background: var(--surface); border-inline-end: 1px solid var(--border);
+      padding: 1.4rem 1.05rem; display: flex; flex-direction: column; gap: 1.15rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; padding-block-end: 0.95rem; border-block-end: 1px solid var(--border); }
+    .brand-mark {
+      inline-size: 34px; block-size: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--aws), var(--accent)); color: #fff;
+      display: grid; place-items: center; font-family: var(--font-mono); font-weight: 800; font-size: 0.82rem;
+    }
+    .brand-title { font-weight: 800; font-size: 1rem; line-height: 1.15; }
+    .brand-sub { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); }
+
+    .toc { display: flex; flex-direction: column; gap: 0.2rem; scroll-target-group: auto; }
+    .toc-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0.2rem 0.6rem 0.35rem; }
+    .toc a {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.6rem; border-radius: 7px;
+      font-size: 0.83rem; color: var(--muted); text-decoration: none; border-inline-start: 2px solid transparent;
+    }
+    .toc a:hover { background: var(--surface-2); color: var(--text); }
+    .toc a:is(:target-current, .target-current) {
+      background: var(--accent-soft); color: var(--accent); font-weight: 600; border-inline-start-color: var(--accent);
+    }
+    .toc-num { font-family: var(--font-mono); font-size: 0.69rem; opacity: 0.75; }
+
+    .sidebar-foot { margin-block-start: auto; padding-block-start: 0.9rem; border-block-start: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.6rem; }
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 0.7rem;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);
+      font-size: 0.8rem; font-weight: 500; cursor: pointer; inline-size: 100%;
+    }
+    .pill {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; padding: 0.14rem 0.46rem;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.safe { color: var(--safe); border-color: color-mix(in srgb, var(--safe) 35%, transparent); }
+    .pill.aws { color: var(--aws); border-color: color-mix(in srgb, var(--aws) 35%, transparent); }
+    .pill.edge { color: var(--edge); border-color: color-mix(in srgb, var(--edge) 35%, transparent); }
+    .pill.compute { color: var(--compute); border-color: color-mix(in srgb, var(--compute) 35%, transparent); }
+    .pill.data { color: var(--data); border-color: color-mix(in srgb, var(--data) 35%, transparent); }
+    .pill.risk { color: var(--risk); border-color: color-mix(in srgb, var(--risk) 35%, transparent); }
+
+    .mobile-bar { display: none; position: sticky; inset-block-start: 0; z-index: 30; background: var(--surface); border-block-end: 1px solid var(--border); padding: 0.7rem 1rem; align-items: center; justify-content: space-between; }
+    .menu-btn { padding: 0.38rem 0.75rem; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 35; }
+    .backdrop.open { display: block; }
+
+    .content { padding: 2.3rem clamp(1.2rem, 4vw, 3.4rem) 5rem; max-inline-size: 1080px; inline-size: 100%; }
+    section { padding-block: 2.35rem; border-block-end: 1px solid var(--border); }
+    section:first-of-type { padding-block-start: 0.4rem; }
+    section:last-of-type { border-block-end: none; }
+    section:focus { outline: none; }
+
+    .eyebrow { font-family: var(--font-mono); font-size: 0.73rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--aws); margin-block-end: 0.45rem; }
+    h1 { margin: 0 0 0.75rem; font-size: clamp(1.85rem, 3.5vw, 2.65rem); line-height: 1.12; letter-spacing: -0.03em; }
+    h2 { margin: 0 0 0.65rem; font-size: clamp(1.3rem, 2.2vw, 1.7rem); letter-spacing: -0.02em; }
+    h3 { margin: 1.2rem 0 0.4rem; font-size: 1.02rem; }
+    p { margin: 0 0 0.85rem; color: var(--muted); }
+    p strong { color: var(--text); }
+
+    .hero {
+      padding: 2rem; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow);
+      background:
+        radial-gradient(560px circle at 95% 0%, color-mix(in srgb, var(--aws) 14%, transparent), transparent 60%),
+        radial-gradient(480px circle at 0% 100%, color-mix(in srgb, var(--edge) 10%, transparent), transparent 55%),
+        var(--surface);
+      margin-block-end: 1.4rem;
+    }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-block-start: 1.1rem; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-block: 1.2rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.15rem;
+      box-shadow: var(--shadow); display: grid; grid-template-rows: auto 1fr auto; gap: 0.45rem;
+    }
+    .card-title { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .card p { font-size: 0.85rem; margin: 0; }
+    .card-foot { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); padding-block-start: 0.5rem; border-block-start: 1px dashed var(--border); }
+    .kpi { font-family: var(--font-mono); font-size: 1.48rem; font-weight: 800; color: var(--text); }
+
+    .diagram-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.2rem; margin-block: 1.2rem; box-shadow: var(--shadow); overflow-x: auto;
+    }
+    .diagram-caption { font-size: 0.77rem; color: var(--muted); text-align: center; margin-block-start: 0.7rem; font-family: var(--font-mono); }
+
+    .callout {
+      padding: 0.95rem 1.1rem; border-radius: 9px; border: 1px solid var(--border);
+      border-inline-start: 3px solid var(--safe); background: color-mix(in srgb, var(--safe) 8%, var(--surface));
+      font-size: 0.89rem; margin-block: 1.1rem;
+    }
+    .callout.warn { border-inline-start-color: var(--accent); background: var(--accent-soft); }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); box-shadow: var(--shadow); container-type: inline-size; margin-block: 1.1rem;
+    }
+    table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.83rem; }
+    caption { text-align: start; padding: 0.78rem 1rem; font-weight: 700; font-size: 0.88rem; background: var(--surface-2); border-block-end: 1px solid var(--border); }
+    thead { position: sticky; inset-block-start: 0; background: var(--surface-2); }
+    th, td { text-align: start; padding: 0.65rem 0.9rem; border-block-end: 1px solid var(--border); vertical-align: top; }
+    thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    tbody tr:last-child th, tbody tr:last-child td { border-block-end: none; }
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tbody tr { margin: 0.7rem; border: 1px solid var(--border); border-radius: 8px; overflow: clip; }
+      tbody th { background: var(--surface-2); border-block-end: 1px solid var(--border); }
+      td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--text); }
+    }
+
+    /* Interactive Free-Tier Simulator */
+    .sim { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; box-shadow: var(--shadow); margin-block: 1.15rem; }
+    .sim-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-block-end: 1rem; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-block-end: 0.3rem; }
+    .ctrl label span { font-family: var(--font-mono); color: var(--aws); }
+    .ctrl input[type="range"] { inline-size: 100%; }
+    .quota-row { margin-block-end: 0.7rem; }
+    .quota-head { display: flex; justify-content: space-between; font-size: 0.78rem; margin-block-end: 0.25rem; }
+    .quota-track { block-size: 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); overflow: clip; }
+    .quota-fill { block-size: 100%; border-radius: 99px; transition: inline-size 0.2s ease; }
+
+    .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 0.9rem; margin-block: 1.15rem; }
+    .phase { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; box-shadow: var(--shadow); }
+    .phase-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: 0.4rem; }
+    .phase-badge { font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700; padding: 0.14rem 0.48rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .phase ul { margin: 0.35rem 0 0; padding-inline-start: 1.15rem; font-size: 0.82rem; color: var(--muted); }
+    .phase li { margin-block-end: 0.25rem; }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .mobile-bar { display: flex; }
+      .sidebar { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; inline-size: min(290px, 85dvw); transform: translateX(-100%); transition: transform 0.2s ease; }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-bar">
+    <div style="display:flex;align-items:center;gap:0.55rem;font-weight:800;">
+      <span class="brand-mark" style="inline-size:28px;block-size:28px;font-size:0.74rem;">LG</span>
+      LeaseGuard Architecture
+    </div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  </div>
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Document navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LG</div>
+        <div>
+          <div class="brand-title">LeaseGuard</div>
+          <div class="brand-sub">AWS RFC · Free-Tier v1.0</div>
+        </div>
+      </div>
+
+      <nav class="toc" aria-label="Table of contents">
+        <div class="toc-label">Blueprint</div>
+        <a href="#overview"><span class="toc-num">01</span> Overview &amp; Product</a>
+        <a href="#aws-arch"><span class="toc-num">02</span> AWS Architecture</a>
+        <a href="#workflow"><span class="toc-num">03</span> Step Functions Flow</a>
+        <a href="#freetier"><span class="toc-num">04</span> Free-Tier Quota Sim</a>
+        <a href="#services"><span class="toc-num">05</span> Service Matrix &amp; Costs</a>
+        <a href="#security"><span class="toc-num">06</span> Privacy &amp; Guardrails</a>
+        <a href="#repo"><span class="toc-num">07</span> APIs, Schema &amp; Repo</a>
+        <a href="#roadmap"><span class="toc-num">08</span> Delivery Roadmap</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+          <span class="pill safe">$0 Free-Tier</span>
+          <span class="pill aws">Terraform IaC</span>
+          <span class="pill edge">LocalStack</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" type="button">
+          <span id="themeLabel">Theme: System</span>
+          <span id="themeIcon" aria-hidden="true">◐</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- 01 OVERVIEW -->
+      <section id="overview" tabindex="-1">
+        <div class="hero">
+          <div class="eyebrow">AWS Product Architecture &amp; Design Document · December 2026</div>
+          <h1>LeaseGuard: Contract, Lease &amp; Offer-Letter Red-Flag Reviewer</h1>
+          <p style="font-size:1.05rem;max-inline-size:70ch;">
+            Upload any apartment lease, job offer letter, or freelance NDA and get <strong>inline red-flag bounding-box highlights</strong>, plain-English risk explanations, and <strong>copyable negotiation rewrites</strong> — powered by an event-driven AWS architecture designed to run at <strong>$0.00/mo on the AWS Free Tier</strong>.
+          </p>
+          <div class="hero-meta">
+            <span class="pill edge">CloudFront + S3</span>
+            <span class="pill compute">API Gateway + Lambda</span>
+            <span class="pill aws">SQS + DLQ</span>
+            <span class="pill compute">EC2 OCR Worker</span>
+            <span class="pill data">Step Functions + DynamoDB</span>
+            <span class="pill safe">Cognito + $1 Budget Alarm</span>
+          </div>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <div class="kpi" style="color:var(--safe);">$0.00</div>
+            <p>Monthly target cost using Always-Free AWS services + <code>gemini-3.1-flash-lite</code> + PyMuPDF/Tesseract OCR</p>
+            <div class="card-foot">No Bedrock or NAT Gateway surprise bills</div>
+          </article>
+          <article class="card">
+            <div class="kpi" style="color:var(--aws);">10+</div>
+            <p>Core AWS services each performing a genuine production responsibility (zero forced bloat)</p>
+            <div class="card-foot">Provisioned reproducibly via Terraform IaC</div>
+          </article>
+          <article class="card">
+            <div class="kpi" style="color:var(--risk);">24h TTL</div>
+            <p>Ephemeral zero-retention privacy by default: S3 Lifecycle + DynamoDB TTL + instant delete button</p>
+            <div class="card-foot">Contracts never linger unmonitored</div>
+          </article>
+          <article class="card">
+            <div class="kpi" style="color:var(--edge);">[x0,y0,x1,y1]</div>
+            <p>Exact PDF bounding-box coordinates rendered as clickable overlays via <code>pdf.js</code></p>
+            <div class="card-foot">Verify every flag directly on the original page</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 02 AWS ARCHITECTURE -->
+      <section id="aws-arch" tabindex="-1">
+        <div class="eyebrow">02 · Cloud Topology</div>
+        <h2>Event-Driven AWS Architecture</h2>
+        <p>Every PDF flows asynchronously through an industry-standard decoupled pipeline: direct browser-to-S3 presigned uploads avoid API Gateway payload limits, <strong>SQS + DLQ</strong> absorbs bursts and isolates poison PDFs, a Dockerized <strong>EC2 worker</strong> runs heavy OCR without Lambda timeouts, and <strong>Step Functions</strong> coordinates risk analysis and state persistence.</p>
+
+        <div class="diagram-box" role="img" aria-label="LeaseGuard AWS architecture diagram showing CloudFront, Cognito, S3 presigned upload, API Gateway, Lambda, SQS with DLQ, EC2 Docker OCR worker, Step Functions, Gemini/Bedrock risk analyzer, DynamoDB with TTL, and CloudWatch/Budgets.">
+          <svg viewBox="0 0 980 430" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--font-sans);">
+            <defs>
+              <marker id="la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="var(--muted)"/>
+              </marker>
+              <marker id="la-aws" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="var(--aws)"/>
+              </marker>
+            </defs>
+
+            <!-- AWS Account Boundary -->
+            <rect x="196" y="14" width="768" height="402" rx="14" fill="var(--surface-2)" stroke="var(--aws)" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="216" y="37" font-size="11" font-weight="800" fill="var(--aws)" letter-spacing="0.08em">AWS CLOUD  ·  TERRAFORM IaC  ·  NO NAT GATEWAY ($0 IDLE)  ·  $1 BUDGET ALARM</text>
+
+            <!-- User Browser -->
+            <g transform="translate(16,130)">
+              <rect width="150" height="145" rx="10" fill="var(--surface)" stroke="var(--edge)" stroke-width="1.6"/>
+              <text x="75" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="var(--edge)">USER BROWSER</text>
+              <text x="75" y="47" text-anchor="middle" font-size="9.5" fill="var(--text)">React 19 + Vite</text>
+              <text x="75" y="63" text-anchor="middle" font-size="9.5" fill="var(--text)">pdf.js Overlay Viewer</text>
+              <rect x="14" y="80" width="122" height="24" rx="5" fill="var(--surface-2)" stroke="var(--border)"/>
+              <text x="75" y="96" text-anchor="middle" font-size="9" fill="var(--muted)">Direct PUT Presigned</text>
+              <rect x="14" y="111" width="122" height="22" rx="5" fill="var(--surface-2)" stroke="var(--border)"/>
+              <text x="75" y="126" text-anchor="middle" font-size="8.8" fill="var(--muted)">Optional Cognito JWT</text>
+            </g>
+
+            <!-- CloudFront + Static S3 -->
+            <g transform="translate(222,56)">
+              <rect width="160" height="72" rx="9" fill="var(--surface)" stroke="var(--edge)" stroke-width="1.5"/>
+              <text x="80" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--edge)">CloudFront + S3 (OAC)</text>
+              <text x="80" y="43" text-anchor="middle" font-size="9.2" fill="var(--text)">Global HTTPS SPA Hosting</text>
+              <text x="80" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">Always Free · 1 TB/mo</text>
+            </g>
+
+            <!-- API Gateway + Lambda -->
+            <g transform="translate(222,152)">
+              <rect width="160" height="94" rx="9" fill="var(--surface)" stroke="var(--compute)" stroke-width="1.6"/>
+              <text x="80" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--compute)">API Gateway + Lambda</text>
+              <text x="80" y="42" text-anchor="middle" font-size="9.2" fill="var(--text)">POST /uploads (presign)</text>
+              <text x="80" y="57" text-anchor="middle" font-size="9.2" fill="var(--text)">GET /reviews/{id}</text>
+              <text x="80" y="72" text-anchor="middle" font-size="9.2" fill="var(--text)">DELETE /reviews/{id}</text>
+              <text x="80" y="86" text-anchor="middle" font-size="8.4" fill="var(--safe)" font-family="var(--font-mono)">Always Free · 1M req/mo</text>
+            </g>
+
+            <!-- Cognito -->
+            <g transform="translate(222,270)">
+              <rect width="160" height="60" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.4"/>
+              <text x="80" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">Amazon Cognito</text>
+              <text x="80" y="42" text-anchor="middle" font-size="8.8" fill="var(--muted)">User Pools + Guest Fallback</text>
+            </g>
+
+            <!-- S3 Uploads Vault -->
+            <g transform="translate(422,56)">
+              <rect width="162" height="84" rx="9" fill="var(--surface)" stroke="var(--aws)" stroke-width="1.6"/>
+              <text x="81" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--aws)">S3 PDF Vault (SSE)</text>
+              <text x="81" y="42" text-anchor="middle" font-size="9.2" fill="var(--text)">raw/*.pdf + extracted.json</text>
+              <text x="81" y="58" text-anchor="middle" font-size="9" fill="var(--risk)" font-weight="600">Lifecycle: Auto-Delete 24h</text>
+              <text x="81" y="73" text-anchor="middle" font-size="8.4" fill="var(--muted)" font-family="var(--font-mono)">Event → SQS Notification</text>
+            </g>
+
+            <!-- SQS + DLQ -->
+            <g transform="translate(422,166)">
+              <rect width="162" height="82" rx="9" fill="var(--surface)" stroke="var(--aws)" stroke-width="1.6"/>
+              <text x="81" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--aws)">SQS Jobs Queue</text>
+              <text x="81" y="42" text-anchor="middle" font-size="9" fill="var(--text)">Long Poll (WaitTime=20s)</text>
+              <rect x="18" y="50" width="126" height="22" rx="5" fill="color-mix(in srgb, var(--risk) 13%, var(--surface))" stroke="var(--risk)"/>
+              <text x="81" y="65" text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--risk)">DLQ (maxReceive = 3)</text>
+            </g>
+
+            <!-- DynamoDB -->
+            <g transform="translate(422,276)">
+              <rect width="162" height="72" rx="9" fill="var(--surface)" stroke="var(--data)" stroke-width="1.6"/>
+              <text x="81" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--data)">Amazon DynamoDB</text>
+              <text x="81" y="42" text-anchor="middle" font-size="9.1" fill="var(--text)">Jobs · Clauses · Risk Scores</text>
+              <text x="81" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">TTL 24h · 25 GB Free</text>
+            </g>
+
+            <!-- EC2 OCR Worker -->
+            <g transform="translate(626,56)">
+              <rect width="165" height="114" rx="9" fill="var(--surface)" stroke="var(--compute)" stroke-width="1.8"/>
+              <text x="82" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--compute)">EC2 Worker (t3.micro)</text>
+              <text x="82" y="41" text-anchor="middle" font-size="8.8" fill="var(--muted)" font-family="var(--font-mono)">Dockerized Python 3.13</text>
+              <text x="82" y="60" text-anchor="middle" font-size="9.3" fill="var(--text)">PyMuPDF (native bboxes)</text>
+              <text x="82" y="75" text-anchor="middle" font-size="9.3" fill="var(--text)">Tesseract OCR (scans)</text>
+              <text x="82" y="92" text-anchor="middle" font-size="8.3" fill="var(--accent)">Optional: Textract toggle</text>
+              <text x="82" y="106" text-anchor="middle" font-size="8" fill="var(--safe)" font-family="var(--font-mono)">12-mo Free (750 h/mo)</text>
+            </g>
+
+            <!-- Step Functions -->
+            <g transform="translate(626,192)">
+              <rect width="165" height="82" rx="9" fill="var(--surface)" stroke="var(--data)" stroke-width="1.6"/>
+              <text x="82" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--data)">AWS Step Functions</text>
+              <text x="82" y="42" text-anchor="middle" font-size="9.1" fill="var(--text)">Extract → Chunk → Analyze</text>
+              <text x="82" y="57" text-anchor="middle" font-size="9.1" fill="var(--text)">→ Score → Save (Retries)</text>
+              <text x="82" y="72" text-anchor="middle" font-size="8.3" fill="var(--safe)" font-family="var(--font-mono)">4,000 transitions Free</text>
+            </g>
+
+            <!-- CloudWatch & Budgets -->
+            <g transform="translate(626,298)">
+              <rect width="318" height="58" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="159" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">CloudWatch Logs · Alarms · AWS Budgets ($1 Cap)</text>
+              <text x="159" y="42" text-anchor="middle" font-size="8.8" fill="var(--muted)">DLQ depth &gt; 0 alarm · Worker error rate · Zero-surprise billing email</text>
+            </g>
+
+            <!-- LLM Analyzer -->
+            <g transform="translate(816,130)">
+              <rect width="128" height="120" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+              <text x="64" y="25" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--accent)">LLM ANALYZER</text>
+              <text x="64" y="45" text-anchor="middle" font-size="9" font-weight="700" fill="var(--safe)">Gemini 3.1</text>
+              <text x="64" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="var(--safe)">Flash-Lite ($0)</text>
+              <line x1="16" y1="71" x2="112" y2="71" stroke="var(--border)" stroke-dasharray="3 2"/>
+              <text x="64" y="88" text-anchor="middle" font-size="8.5" fill="var(--muted)">Drop-in Swap:</text>
+              <text x="64" y="102" text-anchor="middle" font-size="8.8" fill="var(--text)">Amazon Bedrock</text>
+            </g>
+
+            <!-- Connectors -->
+            <line x1="166" y1="158" x2="220" y2="95" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#la)"/>
+            <line x1="166" y1="196" x2="220" y2="196" stroke="var(--aws)" stroke-width="1.8" marker-end="url(#la-aws)"/>
+            <line x1="166" y1="240" x2="220" y2="296" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#la)"/>
+            <line x1="382" y1="176" x2="420" y2="110" stroke="var(--aws)" stroke-width="1.6" marker-end="url(#la-aws)"/>
+            <line x1="382" y1="226" x2="420" y2="306" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#la)" marker-start="url(#la)"/>
+            <line x1="503" y1="140" x2="503" y2="164" stroke="var(--aws)" stroke-width="1.7" marker-end="url(#la-aws)"/>
+            <line x1="584" y1="202" x2="624" y2="124" stroke="var(--aws)" stroke-width="1.7" marker-end="url(#la-aws)"/>
+            <line x1="708" y1="170" x2="708" y2="190" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#la)"/>
+            <line x1="791" y1="225" x2="814" y2="200" stroke="var(--aws)" stroke-width="1.6" marker-end="url(#la-aws)"/>
+            <line x1="626" y1="248" x2="586" y2="296" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#la)"/>
+          </svg>
+          <div class="diagram-caption">Fig 1 — LeaseGuard AWS Free-Tier Architecture (LocalStack mirrors S3/SQS/DynamoDB locally during development)</div>
+        </div>
+      </section>
+
+      <!-- 03 STEP FUNCTIONS WORKFLOW -->
+      <section id="workflow" tabindex="-1">
+        <div class="eyebrow">03 · Orchestration</div>
+        <h2>Step Functions Review State Machine</h2>
+        <p>Once the EC2 worker writes <code>extracted.json</code> (text + per-line bounding boxes) to S3, it triggers a <strong>Step Functions Standard Workflow</strong> with bounded retries and explicit failure persistence so the UI never hangs silently on corrupt PDFs.</p>
+
+        <div class="diagram-box" role="img" aria-label="Step Functions state machine showing ValidatePDF, ChunkClauses, AnalyzeRiskLLM, ComputeScore, PersistDynamoDB, and MarkFailed fallback.">
+          <svg viewBox="0 0 920 148" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--font-sans);">
+            <defs>
+              <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="var(--compute)"/>
+              </marker>
+            </defs>
+            <g transform="translate(12,24)">
+              <rect width="142" height="56" rx="8" fill="var(--surface-2)" stroke="var(--compute)" stroke-width="1.5"/>
+              <text x="71" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">1. ValidateOutput</text>
+              <text x="71" y="42" text-anchor="middle" font-size="8.4" fill="var(--muted)">pages ≤ 40 · non-empty</text>
+            </g>
+            <line x1="154" y1="52" x2="180" y2="52" stroke="var(--compute)" stroke-width="1.6" marker-end="url(#sa)"/>
+
+            <g transform="translate(182,24)">
+              <rect width="152" height="56" rx="8" fill="var(--surface-2)" stroke="var(--compute)" stroke-width="1.5"/>
+              <text x="76" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">2. ChunkClauses</text>
+              <text x="76" y="42" text-anchor="middle" font-size="8.4" fill="var(--muted)">keep page + bbox refs</text>
+            </g>
+            <line x1="334" y1="52" x2="360" y2="52" stroke="var(--compute)" stroke-width="1.6" marker-end="url(#sa)"/>
+
+            <g transform="translate(362,24)">
+              <rect width="176" height="56" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.8"/>
+              <text x="88" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">3. AnalyzeRiskLLM</text>
+              <text x="88" y="42" text-anchor="middle" font-size="8.4" fill="var(--muted)">Gemini JSON · 2 retries</text>
+            </g>
+            <line x1="538" y1="52" x2="564" y2="52" stroke="var(--compute)" stroke-width="1.6" marker-end="url(#sa)"/>
+
+            <g transform="translate(566,24)">
+              <rect width="154" height="56" rx="8" fill="var(--surface-2)" stroke="var(--data)" stroke-width="1.5"/>
+              <text x="77" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">4. ScoreAggregate</text>
+              <text x="77" y="42" text-anchor="middle" font-size="8.4" fill="var(--muted)">0–100 risk + top flags</text>
+            </g>
+            <line x1="720" y1="52" x2="746" y2="52" stroke="var(--compute)" stroke-width="1.6" marker-end="url(#sa)"/>
+
+            <g transform="translate(748,24)">
+              <rect width="158" height="56" rx="8" fill="color-mix(in srgb, var(--safe) 14%, var(--surface))" stroke="var(--safe)" stroke-width="1.6"/>
+              <text x="79" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--safe)">5. PersistREADY</text>
+              <text x="79" y="42" text-anchor="middle" font-size="8.4" fill="var(--muted)">DynamoDB + TTL 24h</text>
+            </g>
+
+            <!-- Catch branch -->
+            <path d="M450 80 L450 116 L746 116" fill="none" stroke="var(--risk)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sa)"/>
+            <rect x="748" y="96" width="158" height="38" rx="7" fill="color-mix(in srgb, var(--risk) 12%, var(--surface))" stroke="var(--risk)"/>
+            <text x="827" y="119" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--risk)">Catch → MarkFAILED</text>
+            <text x="580" y="110" font-size="8.3" fill="var(--risk)" font-family="var(--font-mono)">On unrecoverable error / timeout</text>
+          </svg>
+          <div class="diagram-caption">Fig 2 — 6 state transitions per PDF → ~666 free reviews/month inside Step Functions' Always-Free 4,000 transition quota</div>
+        </div>
+      </section>
+
+      <!-- 04 INTERACTIVE FREE-TIER SIMULATOR -->
+      <section id="freetier" tabindex="-1">
+        <div class="eyebrow">04 · Cost Verification</div>
+        <h2>Interactive AWS Free-Tier Quota Simulator</h2>
+        <p>Slide monthly review volume to verify how much headroom remains across every Free-Tier quota (and confirm your bill stays <strong>$0.00</strong>). Assumes ~8 pages / ~1.5 MB PDF per review and SQS long polling (`WaitTimeSeconds=20`).</p>
+
+        <div class="sim">
+          <div class="sim-ctrl">
+            <div class="ctrl">
+              <label for="docsRange">Monthly PDF Reviews <span id="docsVal">50 reviews/mo</span></label>
+              <input type="range" id="docsRange" min="10" max="600" step="10" value="50">
+            </div>
+            <div class="ctrl">
+              <label for="pagesRange">Avg Pages per PDF <span id="pagesVal">8 pages</span></label>
+              <input type="range" id="pagesRange" min="2" max="25" value="8">
+            </div>
+          </div>
+
+          <div class="quota-row">
+            <div class="quota-head"><strong>AWS Lambda (1M req/mo Always Free)</strong><span class="mono" id="qLambda">—</span></div>
+            <div class="quota-track"><div class="quota-fill" id="bLambda" style="background:var(--safe);inline-size:1%;"></div></div>
+          </div>
+          <div class="quota-row">
+            <div class="quota-head"><strong>Amazon SQS (1M req/mo Always Free, 20s long-poll)</strong><span class="mono" id="qSqs">—</span></div>
+            <div class="quota-track"><div class="quota-fill" id="bSqs" style="background:var(--compute);inline-size:14%;"></div></div>
+          </div>
+          <div class="quota-row">
+            <div class="quota-head"><strong>Step Functions (4,000 transitions/mo Always Free)</strong><span class="mono" id="qSfn">—</span></div>
+            <div class="quota-track"><div class="quota-fill" id="bSfn" style="background:var(--data);inline-size:8%;"></div></div>
+          </div>
+          <div class="quota-row">
+            <div class="quota-head"><strong>S3 Vault Storage (5 GB, 24h auto-delete)</strong><span class="mono" id="qS3">—</span></div>
+            <div class="quota-track"><div class="quota-fill" id="bS3" style="background:var(--edge);inline-size:1%;"></div></div>
+          </div>
+          <div class="callout" id="costVerdict" style="margin-block-start:1rem;margin-block-end:0;">
+            <strong>Estimated AWS Bill: $0.00 / mo</strong> — Well inside Always-Free limits (plus 12-mo Free EC2 <code>t3.micro</code> worker).
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 SERVICE MATRIX -->
+      <section id="services" tabindex="-1">
+        <div class="eyebrow">05 · AWS Stack Breakdown</div>
+        <h2>Service-by-Service Responsibilities &amp; Cost Traps Avoided</h2>
+
+        <div tabindex="0" role="region" aria-labelledby="svc-cap" class="table-wrapper">
+          <table>
+            <caption id="svc-cap">LeaseGuard AWS Services &amp; Free-Tier Boundaries</caption>
+            <thead>
+              <tr><th>Service</th><th>Free Tier</th><th>Job in LeaseGuard</th><th>Gotcha Avoided</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>CloudFront + S3</th><td data-label="Free Tier">1 TB/mo · 5 GB S3</td><td data-label="Job">HTTPS SPA hosting via OAC + encrypted PDF vault</td><td data-label="Gotcha">Public bucket disabled; 24h lifecycle purge prevents bloat</td></tr>
+              <tr><th>API Gateway + Lambda</th><td data-label="Free Tier">1M req/mo Always Free</td><td data-label="Job">Presign URLs, fetch reviews, delete jobs, LLM task</td><td data-label="Gotcha">HTTP API (not REST API) + presigned S3 bypasses 10 MB body cap</td></tr>
+              <tr><th>SQS + DLQ</th><td data-label="Free Tier">1M req/mo Always Free</td><td data-label="Job">Buffers S3 upload events; retries poison PDFs 3×</td><td data-label="Gotcha"><code>WaitTimeSeconds=20</code> prevents empty-poll request storms</td></tr>
+              <tr><th>EC2 (<code>t3.micro</code>)</th><td data-label="Free Tier">750 h/mo (12 mo)</td><td data-label="Job">Dockerized <code>PyMuPDF</code> + <code>Tesseract</code> OCR worker</td><td data-label="Gotcha">Default VPC public subnet — <strong>no NAT Gateway ($32/mo trap!)</strong></td></tr>
+              <tr><th>Step Functions</th><td data-label="Free Tier">4,000 trans/mo Free</td><td data-label="Job">Orchestrates analysis, retries &amp; failure persistence</td><td data-label="Gotcha">Compact 6-state graph = 666 free reviews/mo</td></tr>
+              <tr><th>DynamoDB</th><td data-label="Free Tier">25 GB · 25 RCU/WCU</td><td data-label="Job">Job state, clause flags, overall score + 24h TTL</td><td data-label="Gotcha">Provisioned Free-Tier mode (not On-Demand) where appropriate</td></tr>
+              <tr><th>Cognito</th><td data-label="Free Tier">10K+ MAUs Free</td><td data-label="Job">Optional sign-in for personal review history</td><td data-label="Gotcha">Guest token mode lets recruiters try immediately w/o signup</td></tr>
+              <tr><th>CloudWatch + Budgets</th><td data-label="Free Tier">Basic logs &amp; alarms</td><td data-label="Job">DLQ depth alarm + <code>$1</code> billing threshold alert</td><td data-label="Gotcha">7-day log retention cap avoids accumulating storage charges</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <strong>Why We Swapped Bedrock &amp; Textract:</strong> Bedrock has no free tier and Textract expires after 3 months (`100` table pages/mo). LeaseGuard defaults to <strong>Gemini 3.1 Flash-Lite</strong> + <strong>PyMuPDF/Tesseract</strong> behind clean provider interfaces so enterprise deployments can flip one env var (`OCR_ENGINE=textract`, `LLM_PROVIDER=bedrock`).
+        </div>
+      </section>
+
+      <!-- 06 SECURITY -->
+      <section id="security" tabindex="-1">
+        <div class="eyebrow">06 · Trust &amp; Privacy</div>
+        <h2>Security &amp; Zero-Retention Guardrails</h2>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-title">Least-Privilege IAM <span class="pill safe">Scoped</span></div>
+            <p>Separate IAM roles for API Lambdas, Analyzer Lambda, EC2 Worker, and Step Functions — scoped to exact S3 prefixes, queue ARNs, and table actions.</p>
+            <div class="card-foot">Zero wildcard <code>*</code> admin policies</div>
+          </article>
+          <article class="card">
+            <div class="card-title">Ephemeral Vault <span class="pill risk">24h Purge</span></div>
+            <p>SSE-S3 encryption, strict CORS, blocked public access, automatic 24h S3 Lifecycle deletion, DynamoDB TTL, and instant one-click purge API.</p>
+            <div class="card-foot">No sensitive PDFs stored long-term</div>
+          </article>
+          <article class="card">
+            <div class="card-title">Prompt-Injection Guard <span class="pill data">Hardened</span></div>
+            <p>Extracted PDF text is treated strictly as untrusted data inside delimited JSON tags; structured output validated via Pydantic before rendering.</p>
+            <div class="card-foot">Blocks malicious instructions embedded in contracts</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 07 REPO & SCHEMA -->
+      <section id="repo" tabindex="-1">
+        <div class="eyebrow">07 · Interfaces &amp; Structure</div>
+        <h2>API Endpoints, Data Model &amp; Monorepo Layout</h2>
+
+        <div tabindex="0" role="region" aria-labelledby="api-cap" class="table-wrapper">
+          <table>
+            <caption id="api-cap">LeaseGuard HTTP API &amp; Worker Contracts</caption>
+            <thead><tr><th>Endpoint / Trigger</th><th>Handler</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><th><code>POST /api/uploads</code></th><td data-label="Handler">Lambda (<code>create_upload</code>)</td><td data-label="Purpose">Creates <code>PENDING</code> DynamoDB record &amp; returns 5-min S3 presigned <code>PUT</code> URL</td></tr>
+              <tr><th><code>S3 ObjectCreated</code> → SQS</th><td data-label="Handler">EC2 Worker (Docker)</td><td data-label="Purpose">Extracts text + bounding boxes (`PyMuPDF`/`Tesseract`), starts Step Functions</td></tr>
+              <tr><th><code>GET /api/reviews/{id}</code></th><td data-label="Handler">Lambda (<code>get_review</code>)</td><td data-label="Purpose">Returns status, risk score, flagged clauses w/ bboxes &amp; presigned PDF <code>GET</code> URL</td></tr>
+              <tr><th><code>GET /api/reviews</code></th><td data-label="Handler">Lambda (<code>list_reviews</code>)</td><td data-label="Purpose">Lists user/guest active reviews with 24h TTL expiry timestamps</td></tr>
+              <tr><th><code>DELETE /api/reviews/{id}</code></th><td data-label="Handler">Lambda (<code>delete_review</code>)</td><td data-label="Purpose">Immediately removes raw PDF, extracted JSON, and DynamoDB record</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <pre><code>leaseguard/
+├── apps/
+│   ├── web/        # React 19 · TypeScript · Vite · pdf.js clickable risk bounding-box UI
+│   ├── api/        # AWS Lambda handlers + LLMProvider (Gemini default / Bedrock swap)
+│   └── worker/     # Dockerized EC2 SQS worker (PyMuPDF + Tesseract OCR + optional Textract)
+├── infra/          # Modular Terraform IaC (S3, SQS+DLQ, Lambda, SFN, EC2, DynamoDB, CF, Cognito, Budgets)
+├── samples/        # 3 synthetic contracts (apartment lease, SWE offer letter, freelance NDA)
+├── scripts/        # LocalStack setup &amp; Playwright screenshot capture
+└── docker-compose.yml   # LocalStack + API + EC2-mirror worker + Web UI ($0 local dev)</code></pre>
+      </section>
+
+      <!-- 08 ROADMAP -->
+      <section id="roadmap" tabindex="-1">
+        <div class="eyebrow">08 · Execution Plan</div>
+        <h2>Phased Delivery Roadmap</h2>
+        <div class="roadmap">
+          <article class="phase"><div class="phase-head"><strong>Schemas &amp; Samples</strong><span class="phase-badge">Phase 1</span></div><ul><li>Check AWS CLI / Terraform &amp; region</li><li>Shared Pydantic schemas &amp; clause taxonomy</li><li>Generate 3 realistic synthetic PDFs</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>Worker &amp; Risk Engine</strong><span class="phase-badge">Phase 2</span></div><ul><li>Dockerized PyMuPDF + Tesseract SQS worker</li><li>Gemini 3.1 Flash-Lite + Bedrock adapter</li><li>Bounding-box + rewrite JSON tests</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>Lambda + LocalStack</strong><span class="phase-badge">Phase 3</span></div><ul><li>5 Lambda API handlers + SFN state machine</li><li>LocalStack S3/SQS/DynamoDB compose stack</li><li>Full local event-driven integration test</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>PDF Viewer UI</strong><span class="phase-badge">Phase 4</span></div><ul><li>Presigned drag-drop upload &amp; live progress</li><li>Split-pane <code>pdf.js</code> red-flag bbox overlays</li><li>Negotiation rewrite copy + instant delete</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>Terraform &amp; Live AWS</strong><span class="phase-badge">Phase 5</span></div><ul><li>Modular HCL + <code>$1</code> AWS Budget guardrail</li><li>Deploy, run live review, capture evidence</li><li><code>terraform destroy</code> → $0.00 lingering bill</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>CI, Docs &amp; GitHub</strong><span class="phase-badge">Phase 6</span></div><ul><li>Playwright screenshots + README + CI</li><li>Push public <code>Shivang244/leaseguard</code></li><li>Drop-in 2-line resume LaTeX snippet</li></ul></article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("backdrop");
+    const menuBtn = document.getElementById("menuBtn");
+    const setOpen = (o) => {
+      sidebar.classList.toggle("open", o);
+      backdrop.classList.toggle("open", o);
+      menuBtn.setAttribute("aria-expanded", String(o));
+    };
+    menuBtn.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
+    backdrop.addEventListener("click", () => setOpen(false));
+    sidebar.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+
+    const navLinks = Array.from(document.querySelectorAll(".toc a"));
+    const sections = Array.from(document.querySelectorAll("main section"));
+    if (CSS.supports("scroll-target-group: auto")) {
+      const sync = () => {
+        const cur = document.querySelector(".toc a:target-current");
+        navLinks.forEach((l) => l.setAttribute("aria-current", l === cur ? "true" : "false"));
+      };
+      sync();
+      document.addEventListener("scrollend", sync);
+    } else {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            navLinks.forEach((l) => {
+              const active = l.getAttribute("href") === `#${e.target.id}`;
+              l.classList.toggle("target-current", active);
+              l.setAttribute("aria-current", String(active));
+            });
+          }
+        });
+      }, { rootMargin: "-35% 0px -55% 0px", threshold: 0 });
+      sections.forEach((s) => obs.observe(s));
+    }
+
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    const themeToggle = document.getElementById("themeToggle");
+    const themeLabel = document.getElementById("themeLabel");
+    const themeIcon = document.getElementById("themeIcon");
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    const getStored = () => { try { return localStorage.getItem("lg-color-scheme"); } catch (_) { return null; } };
+    const renderTheme = () => {
+      const s = getStored();
+      const eff = s ?? (mql.matches ? "dark" : "light");
+      themeLabel.textContent = s ? `Theme: ${s[0].toUpperCase()}${s.slice(1)}` : `Theme: System (${eff})`;
+      themeIcon.textContent = eff === "dark" ? "☾" : "☀";
+    };
+    themeToggle.addEventListener("click", () => {
+      const sys = mql.matches ? "dark" : "light";
+      const cur = getStored() ?? sys;
+      const target = cur === "dark" ? "light" : "dark";
+      try {
+        if (target === sys) { localStorage.removeItem("lg-color-scheme"); metaScheme.content = "light dark"; }
+        else { localStorage.setItem("lg-color-scheme", target); metaScheme.content = target; }
+      } catch (_) { metaScheme.content = target; }
+      renderTheme();
+    });
+    mql.addEventListener("change", renderTheme);
+    renderTheme();
+
+    // Free-Tier Quota Calculator
+    const docsR = document.getElementById("docsRange");
+    const pagesR = document.getElementById("pagesRange");
+    const updateQ = () => {
+      const docs = Number(docsR.value);
+      const pages = Number(pagesR.value);
+      document.getElementById("docsVal").textContent = `${docs} reviews/mo`;
+      document.getElementById("pagesVal").textContent = `${pages} pages`;
+
+      const lambdaReq = docs * 8; // presign + status polls + analyze + fetch + delete
+      const sqsReq = 129600 + docs * 3; // 20s long-poll (3/min * 43200 min/mo) + job msgs
+      const sfnTrans = docs * 6;
+      const s3Mb = Math.max(0.5, (docs / 30) * pages * 0.25); // 24h TTL keeps only ~1 day active
+
+      const setBar = (bid, lid, val, limit, fmt) => {
+        const pct = Math.min(100, (val / limit) * 100);
+        document.getElementById(bid).style.inlineSize = `${Math.max(1.5, pct)}%`;
+        document.getElementById(bid).style.background = pct > 90 ? "var(--risk)" : pct > 70 ? "var(--accent)" : "var(--safe)";
+        document.getElementById(lid).textContent = `${fmt(val)} / ${fmt(limit)} (${pct.toFixed(1)}%)`;
+      };
+      setBar("bLambda", "qLambda", lambdaReq, 1_000_000, (n) => Math.round(n).toLocaleString());
+      setBar("bSqs", "qSqs", sqsReq, 1_000_000, (n) => Math.round(n).toLocaleString());
+      setBar("bSfn", "qSfn", sfnTrans, 4_000, (n) => Math.round(n).toLocaleString());
+      setBar("bS3", "qS3", s3Mb, 5120, (n) => `${n.toFixed(1)} MB`);
+
+      const within = sfnTrans <= 4000 && lambdaReq <= 1_000_000 && sqsReq <= 1_000_000;
+      document.getElementById("costVerdict").innerHTML = within
+        ? `<strong>Estimated AWS Bill: $0.00 / mo</strong> — Every Always-Free quota has ample headroom (plus 12-mo Free EC2 <code>t3.micro</code> worker).`
+        : `<strong>Note:</strong> High volume nears Step Functions 4,000 free transitions/mo (~$${((sfnTrans - 4000) / 1000 * 0.025).toFixed(2)}/mo overage).`;
+    };
+    docsR.addEventListener("input", updateQ);
+    pagesR.addEventListener("input", updateQ);
+    updateQ();
+  </script>
+</body>
+</html>

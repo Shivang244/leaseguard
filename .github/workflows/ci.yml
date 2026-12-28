@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install pymupdf reportlab pydantic fastapi uvicorn httpx boto3 python-multipart python-dotenv pytest ruff
+      - name: Lint with ruff
+        run: ruff check apps tests samples
+      - name: Generate samples & run pytest
+        run: |
+          python samples/generate_samples.py
+          PYTHONPATH=. pytest tests -v
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install & build web UI
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform fmt & validate
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+
+  docker-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build EC2 OCR worker image
+        run: docker build -f apps/worker/Dockerfile -t leaseguard-worker:ci .

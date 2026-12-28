@@ -1,0 +1,32 @@
+{
+  "Comment": "LeaseGuard Contract Risk Review Workflow (6 transitions = ~666 free reviews/mo)",
+  "StartAt": "ValidateAndAnalyze",
+  "States": {
+    "ValidateAndAnalyze": {
+      "Type": "Task",
+      "Resource": "${analyze_lambda_arn}",
+      "TimeoutSeconds": 60,
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed", "Lambda.ServiceException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "End": true
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "${mark_failed_lambda_arn}",
+      "End": true
+    }
+  }
+}
