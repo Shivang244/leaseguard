@@ -1,7 +1,7 @@
-# Package Lambda code cleanly (zipped from apps/api)
+# Package Lambda code cleanly (zipped from apps/api/handlers)
 data "archive_file" "api_zip" {
   type        = "zip"
-  source_dir  = "${path.module}/../apps/api"
+  source_dir  = "${path.module}/../apps/api/handlers"
   output_path = "${path.module}/build/api.zip"
 }
 
@@ -47,7 +47,7 @@ resource "aws_lambda_function" "create_upload" {
   function_name    = "${var.project_name}-create-upload-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   runtime          = "python3.13"
-  handler          = "handlers.lambda_handlers.create_upload_handler"
+  handler          = "lambda_handlers.create_upload_handler"
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
   timeout          = 15
@@ -64,7 +64,7 @@ resource "aws_lambda_function" "get_review" {
   function_name    = "${var.project_name}-get-review-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   runtime          = "python3.13"
-  handler          = "handlers.lambda_handlers.get_review_handler"
+  handler          = "lambda_handlers.get_review_handler"
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
   timeout          = 15
@@ -81,7 +81,7 @@ resource "aws_lambda_function" "delete_review" {
   function_name    = "${var.project_name}-delete-review-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   runtime          = "python3.13"
-  handler          = "handlers.lambda_handlers.delete_review_handler"
+  handler          = "lambda_handlers.delete_review_handler"
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
   timeout          = 15
@@ -98,7 +98,7 @@ resource "aws_lambda_function" "analyze_clauses" {
   function_name    = "${var.project_name}-analyze-clauses-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   runtime          = "python3.13"
-  handler          = "handlers.lambda_handlers.analyze_clauses_sfn_handler"
+  handler          = "lambda_handlers.analyze_clauses_sfn_handler"
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
   timeout          = 60
@@ -118,7 +118,7 @@ resource "aws_lambda_function" "mark_failed" {
   function_name    = "${var.project_name}-mark-failed-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   runtime          = "python3.13"
-  handler          = "handlers.lambda_handlers.mark_failed_sfn_handler"
+  handler          = "lambda_handlers.mark_failed_sfn_handler"
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
   timeout          = 15
@@ -245,12 +245,17 @@ resource "aws_instance" "ocr_worker" {
     set -euxo pipefail
     dnf install -y docker git
     systemctl enable --now docker
-    echo "AWS_REGION=${var.aws_region}" > /etc/leaseguard.env
-    echo "S3_BUCKET=${aws_s3_bucket.vault.id}" >> /etc/leaseguard.env
-    echo "SQS_QUEUE_URL=${aws_sqs_queue.jobs.id}" >> /etc/leaseguard.env
-    echo "DDB_TABLE=${aws_dynamodb_table.reviews.name}" >> /etc/leaseguard.env
-    echo "STEP_FUNCTION_ARN=${aws_sfn_state_machine.review_workflow.arn}" >> /etc/leaseguard.env
-    echo "STORAGE_MODE=aws" >> /etc/leaseguard.env
+    printf '%s\n' \
+      "AWS_REGION=${var.aws_region}" \
+      "S3_BUCKET=${aws_s3_bucket.vault.id}" \
+      "SQS_QUEUE_URL=${aws_sqs_queue.jobs.id}" \
+      "DDB_TABLE=${aws_dynamodb_table.reviews.name}" \
+      "STEP_FUNCTION_ARN=${aws_sfn_state_machine.review_workflow.arn}" \
+      "STORAGE_MODE=aws" \
+      > /etc/leaseguard.env
+    git clone https://github.com/Shivang244/leaseguard.git /opt/leaseguard
+    docker build -f /opt/leaseguard/apps/worker/Dockerfile -t leaseguard-worker /opt/leaseguard
+    docker run -d --restart unless-stopped --env-file /etc/leaseguard.env leaseguard-worker
   EOF
 
   tags = {
