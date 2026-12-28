@@ -100,9 +100,10 @@ terraform destroy
 
 ## Verification & CI
 
+- **Live AWS Round-Trip (`ap-south-1`, torn down after verification for `$0.00` cost):** Verified `S3` upload (`24h` lifecycle) → `SQS` `ObjectCreated:Put` event → `PyMuPDF` + live `Gemini 3.1 Flash-Lite` analysis (`88/100`, 5 flags) → `DynamoDB` write/readback (`24h` TTL) → full cleanup + `terraform destroy`. *(UI screenshots were captured against the local gateway + live Gemini API.)*
 - **`pytest`**: Extracts normalized bounding boxes `[x0, y0, x1, y1]`, flags traps across all 3 synthetic PDFs, and verifies upload → review → delete API round-trips.
 - **`ruff`**: Clean Python linting across `apps/`, `tests/`, and `samples/`.
-- **`terraform validate`**: Validated locally with Terraform 1.17 + AWS provider v5 (`ap-south-1`).
+- **`terraform validate` & `plan`**: Validated locally with Terraform 1.17 + AWS provider v5 (`ap-south-1`, 48 Free-Tier resources planned; no NAT Gateway).
 - **`tsc --noEmit && vite build`**: Clean production build with bundled `pdf.js` worker.
 - **GitHub Actions CI**: Runs backend lint/tests, frontend build, `terraform fmt/validate`, and EC2 worker Docker build on every push.
 

@@ -105,6 +105,9 @@ def main() -> None:
         )
         for msg in resp.get("Messages", []):
             body = json.loads(msg["Body"])
+            if body.get("Event") == "s3:TestEvent":
+                sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=msg["ReceiptHandle"])
+                continue
             records = body.get("Records", [])
             if records:
                 for rec in records:
