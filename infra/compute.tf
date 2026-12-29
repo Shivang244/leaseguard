@@ -165,7 +165,7 @@ resource "aws_sfn_state_machine" "review_workflow" {
   })
 }
 
-# EC2 Free-Tier OCR Worker (t3.micro in public subnet — zero NAT Gateway cost!)
+# EC2 OCR Worker (t3.micro in public subnet with outbound-only SG — avoids NAT Gateway overhead)
 resource "aws_security_group" "worker" {
   name        = "${var.project_name}-worker-sg-${var.environment}"
   description = "Outbound-only SG for SQS polling OCR worker (no open SSH/HTTP ports)"

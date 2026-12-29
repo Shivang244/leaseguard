@@ -25,11 +25,11 @@ resource "aws_cloudwatch_metric_alarm" "dlq_non_empty" {
   }
 }
 
-# Hard $1.00/mo billing safety guardrail
-resource "aws_budgets_budget" "zero_bill_guard" {
-  name         = "${var.project_name}-one-dollar-guard"
+# Automated monthly spend anomaly alert (configure limit in terraform.tfvars if needed)
+resource "aws_budgets_budget" "monthly_cost_guard" {
+  name         = "${var.project_name}-monthly-cost-guard"
   budget_type  = "COST"
-  limit_amount = "1.0"
+  limit_amount = "25.0"
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 

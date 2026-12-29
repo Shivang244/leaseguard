@@ -1,4 +1,4 @@
-# Cognito User Pool (optional sign-in; Always Free up to 10K+ MAUs)
+# Cognito User Pool (optional sign-in alongside instant guest mode)
 resource "aws_cognito_user_pool" "users" {
   name                     = "${var.project_name}-users-${var.environment}"
   auto_verified_attributes = ["email"]
@@ -22,7 +22,7 @@ resource "aws_cognito_user_pool_client" "web" {
   ]
 }
 
-# API Gateway HTTP API (cheaper & lighter than REST API; 1M req/mo Free)
+# API Gateway HTTP API (low-latency, lightweight proxy)
 resource "aws_apigatewayv2_api" "http" {
   name          = "${var.project_name}-api-${var.environment}"
   protocol_type = "HTTP"

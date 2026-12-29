@@ -25,7 +25,7 @@ provider "aws" {
       Project     = var.project_name
       Environment = var.environment
       ManagedBy   = "terraform"
-      CostProfile = "free-tier"
+      CostProfile = "cost-optimized"
     }
   }
 }

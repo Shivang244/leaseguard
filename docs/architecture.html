@@ -12,7 +12,7 @@
       }
     } catch (_) {}
   </script>
-  <title>LeaseGuard — AWS Architecture &amp; Free-Tier Design Document</title>
+  <title>LeaseGuard — AWS Cloud Architecture &amp; Design Document</title>
   <style>
     :root {
       --bg-light: #f8f9fc;      --bg-dark: #090d14;
@@ -203,7 +203,7 @@
       td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--text); }
     }
 
-    /* Interactive Free-Tier Simulator */
+    /* Interactive Usage & Scale Simulator */
     .sim { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; box-shadow: var(--shadow); margin-block: 1.15rem; }
     .sim-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-block-end: 1rem; }
     .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-block-end: 0.3rem; }
@@ -245,7 +245,7 @@
         <div class="brand-mark" aria-hidden="true">LG</div>
         <div>
           <div class="brand-title">LeaseGuard</div>
-          <div class="brand-sub">AWS RFC · Free-Tier v1.0</div>
+          <div class="brand-sub">AWS RFC · Architecture v1.0</div>
         </div>
       </div>
 
@@ -254,7 +254,7 @@
         <a href="#overview"><span class="toc-num">01</span> Overview &amp; Product</a>
         <a href="#aws-arch"><span class="toc-num">02</span> AWS Architecture</a>
         <a href="#workflow"><span class="toc-num">03</span> Step Functions Flow</a>
-        <a href="#freetier"><span class="toc-num">04</span> Free-Tier Quota Sim</a>
+        <a href="#capacity"><span class="toc-num">04</span> Scale &amp; Throughput Sim</a>
         <a href="#services"><span class="toc-num">05</span> Service Matrix &amp; Costs</a>
         <a href="#security"><span class="toc-num">06</span> Privacy &amp; Guardrails</a>
         <a href="#repo"><span class="toc-num">07</span> APIs, Schema &amp; Repo</a>
@@ -263,7 +263,7 @@
 
       <div class="sidebar-foot">
         <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
-          <span class="pill safe">$0 Free-Tier</span>
+          <span class="pill safe">Event-Driven</span>
           <span class="pill aws">Terraform IaC</span>
           <span class="pill edge">LocalStack</span>
         </div>
@@ -281,7 +281,7 @@
           <div class="eyebrow">AWS Product Architecture &amp; Design Document · December 2026</div>
           <h1>LeaseGuard: Contract, Lease &amp; Offer-Letter Red-Flag Reviewer</h1>
           <p style="font-size:1.05rem;max-inline-size:70ch;">
-            Upload any apartment lease, job offer letter, or freelance NDA and get <strong>inline red-flag bounding-box highlights</strong>, plain-English risk explanations, and <strong>copyable negotiation rewrites</strong> — powered by an event-driven AWS architecture designed to run at <strong>$0.00/mo on the AWS Free Tier</strong>.
+            Upload any apartment lease, job offer letter, or freelance NDA and get <strong>inline red-flag highlights</strong>, plain-English risk explanations, and <strong>copyable negotiation rewrites</strong> — powered by an <strong>event-driven, zero-retention AWS architecture</strong> provisioned reproducibly with Terraform.
           </p>
           <div class="hero-meta">
             <span class="pill edge">CloudFront + S3</span>
@@ -289,15 +289,15 @@
             <span class="pill aws">SQS + DLQ</span>
             <span class="pill compute">EC2 OCR Worker</span>
             <span class="pill data">Step Functions + DynamoDB</span>
-            <span class="pill safe">Cognito + $1 Budget Alarm</span>
+            <span class="pill safe">Cognito + CloudWatch Alarms</span>
           </div>
         </div>
 
         <div class="card-grid">
           <article class="card">
-            <div class="kpi" style="color:var(--safe);">$0.00</div>
-            <p>Monthly target cost using Always-Free AWS services + <code>gemini-3.1-flash-lite</code> + PyMuPDF/Tesseract OCR</p>
-            <div class="card-foot">No Bedrock or NAT Gateway surprise bills</div>
+            <div class="kpi" style="color:var(--safe);">6-State</div>
+            <p>Orchestrated Step Functions pipeline with automatic retries, dead-letter isolation &amp; failure persistence</p>
+            <div class="card-foot">Pluggable Gemini / Bedrock &amp; PyMuPDF / Textract</div>
           </article>
           <article class="card">
             <div class="kpi" style="color:var(--aws);">10+</div>
@@ -336,7 +336,7 @@
 
             <!-- AWS Account Boundary -->
             <rect x="196" y="14" width="768" height="402" rx="14" fill="var(--surface-2)" stroke="var(--aws)" stroke-width="1.5" stroke-dasharray="6 4"/>
-            <text x="216" y="37" font-size="11" font-weight="800" fill="var(--aws)" letter-spacing="0.08em">AWS CLOUD  ·  TERRAFORM IaC  ·  NO NAT GATEWAY ($0 IDLE)  ·  $1 BUDGET ALARM</text>
+            <text x="216" y="37" font-size="11" font-weight="800" fill="var(--aws)" letter-spacing="0.08em">AWS CLOUD  ·  TERRAFORM IaC  ·  EVENT-DRIVEN  ·  CLOUDWATCH ALARMS</text>
 
             <!-- User Browser -->
             <g transform="translate(16,130)">
@@ -355,7 +355,7 @@
               <rect width="160" height="72" rx="9" fill="var(--surface)" stroke="var(--edge)" stroke-width="1.5"/>
               <text x="80" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--edge)">CloudFront + S3 (OAC)</text>
               <text x="80" y="43" text-anchor="middle" font-size="9.2" fill="var(--text)">Global HTTPS SPA Hosting</text>
-              <text x="80" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">Always Free · 1 TB/mo</text>
+              <text x="80" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">Edge CDN · SigV4 OAC</text>
             </g>
 
             <!-- API Gateway + Lambda -->
@@ -365,7 +365,7 @@
               <text x="80" y="42" text-anchor="middle" font-size="9.2" fill="var(--text)">POST /uploads (presign)</text>
               <text x="80" y="57" text-anchor="middle" font-size="9.2" fill="var(--text)">GET /reviews/{id}</text>
               <text x="80" y="72" text-anchor="middle" font-size="9.2" fill="var(--text)">DELETE /reviews/{id}</text>
-              <text x="80" y="86" text-anchor="middle" font-size="8.4" fill="var(--safe)" font-family="var(--font-mono)">Always Free · 1M req/mo</text>
+              <text x="80" y="86" text-anchor="middle" font-size="8.4" fill="var(--safe)" font-family="var(--font-mono)">HTTP API · Serverless</text>
             </g>
 
             <!-- Cognito -->
@@ -398,7 +398,7 @@
               <rect width="162" height="72" rx="9" fill="var(--surface)" stroke="var(--data)" stroke-width="1.6"/>
               <text x="81" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--data)">Amazon DynamoDB</text>
               <text x="81" y="42" text-anchor="middle" font-size="9.1" fill="var(--text)">Jobs · Clauses · Risk Scores</text>
-              <text x="81" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">TTL 24h · 25 GB Free</text>
+              <text x="81" y="58" text-anchor="middle" font-size="8.5" fill="var(--safe)" font-family="var(--font-mono)">TTL 24h · Owner GSI</text>
             </g>
 
             <!-- EC2 OCR Worker -->
@@ -409,7 +409,7 @@
               <text x="82" y="60" text-anchor="middle" font-size="9.3" fill="var(--text)">PyMuPDF (native bboxes)</text>
               <text x="82" y="75" text-anchor="middle" font-size="9.3" fill="var(--text)">Tesseract OCR (scans)</text>
               <text x="82" y="92" text-anchor="middle" font-size="8.3" fill="var(--accent)">Optional: Textract toggle</text>
-              <text x="82" y="106" text-anchor="middle" font-size="8" fill="var(--safe)" font-family="var(--font-mono)">12-mo Free (750 h/mo)</text>
+              <text x="82" y="106" text-anchor="middle" font-size="8" fill="var(--safe)" font-family="var(--font-mono)">Auto-scaled Consumer</text>
             </g>
 
             <!-- Step Functions -->
@@ -418,13 +418,13 @@
               <text x="82" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--data)">AWS Step Functions</text>
               <text x="82" y="42" text-anchor="middle" font-size="9.1" fill="var(--text)">Extract → Chunk → Analyze</text>
               <text x="82" y="57" text-anchor="middle" font-size="9.1" fill="var(--text)">→ Score → Save (Retries)</text>
-              <text x="82" y="72" text-anchor="middle" font-size="8.3" fill="var(--safe)" font-family="var(--font-mono)">4,000 transitions Free</text>
+              <text x="82" y="72" text-anchor="middle" font-size="8.3" fill="var(--safe)" font-family="var(--font-mono)">Retry + Catch Graph</text>
             </g>
 
             <!-- CloudWatch & Budgets -->
             <g transform="translate(626,298)">
               <rect width="318" height="58" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="159" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">CloudWatch Logs · Alarms · AWS Budgets ($1 Cap)</text>
+              <text x="159" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">CloudWatch Logs · DLQ Alarms · Anomaly Alerts</text>
               <text x="159" y="42" text-anchor="middle" font-size="8.8" fill="var(--muted)">DLQ depth &gt; 0 alarm · Worker error rate · Zero-surprise billing email</text>
             </g>
 
@@ -433,7 +433,7 @@
               <rect width="128" height="120" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
               <text x="64" y="25" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--accent)">LLM ANALYZER</text>
               <text x="64" y="45" text-anchor="middle" font-size="9" font-weight="700" fill="var(--safe)">Gemini 3.1</text>
-              <text x="64" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="var(--safe)">Flash-Lite ($0)</text>
+              <text x="64" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="var(--safe)">Flash-Lite</text>
               <line x1="16" y1="71" x2="112" y2="71" stroke="var(--border)" stroke-dasharray="3 2"/>
               <text x="64" y="88" text-anchor="middle" font-size="8.5" fill="var(--muted)">Drop-in Swap:</text>
               <text x="64" y="102" text-anchor="middle" font-size="8.8" fill="var(--text)">Amazon Bedrock</text>
@@ -451,7 +451,7 @@
             <line x1="791" y1="225" x2="814" y2="200" stroke="var(--aws)" stroke-width="1.6" marker-end="url(#la-aws)"/>
             <line x1="626" y1="248" x2="586" y2="296" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#la)"/>
           </svg>
-          <div class="diagram-caption">Fig 1 — LeaseGuard AWS Free-Tier Architecture (LocalStack mirrors S3/SQS/DynamoDB locally during development)</div>
+          <div class="diagram-caption">Fig 1 — LeaseGuard AWS Event-Driven Architecture (LocalStack mirrors S3/SQS/DynamoDB locally during development)</div>
         </div>
       </section>
 
@@ -508,15 +508,15 @@
             <text x="827" y="119" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--risk)">Catch → MarkFAILED</text>
             <text x="580" y="110" font-size="8.3" fill="var(--risk)" font-family="var(--font-mono)">On unrecoverable error / timeout</text>
           </svg>
-          <div class="diagram-caption">Fig 2 — 6 state transitions per PDF → ~666 free reviews/month inside Step Functions' Always-Free 4,000 transition quota</div>
+          <div class="diagram-caption">Fig 2 — Compact 6-state workflow keeps orchestration latency low with deterministic failure handling</div>
         </div>
       </section>
 
-      <!-- 04 INTERACTIVE FREE-TIER SIMULATOR -->
-      <section id="freetier" tabindex="-1">
-        <div class="eyebrow">04 · Cost Verification</div>
-        <h2>Interactive AWS Free-Tier Quota Simulator</h2>
-        <p>Slide monthly review volume to verify how much headroom remains across every Free-Tier quota (and confirm your bill stays <strong>$0.00</strong>). Assumes ~8 pages / ~1.5 MB PDF per review and SQS long polling (`WaitTimeSeconds=20`).</p>
+      <!-- 04 INTERACTIVE SCALE SIMULATOR -->
+      <section id="capacity" tabindex="-1">
+        <div class="eyebrow">04 · Capacity Planning</div>
+        <h2>Interactive Monthly Usage &amp; Scale Estimator</h2>
+        <p>Slide monthly review volume to estimate service request throughput, storage footprint (with 24h auto-purge), and queue polling efficiency using SQS long polling (<code>WaitTimeSeconds=20</code>).</p>
 
         <div class="sim">
           <div class="sim-ctrl">
@@ -531,15 +531,15 @@
           </div>
 
           <div class="quota-row">
-            <div class="quota-head"><strong>AWS Lambda (1M req/mo Always Free)</strong><span class="mono" id="qLambda">—</span></div>
+            <div class="quota-head"><strong>AWS Lambda (API + Analyzer Invocations)</strong><span class="mono" id="qLambda">—</span></div>
             <div class="quota-track"><div class="quota-fill" id="bLambda" style="background:var(--safe);inline-size:1%;"></div></div>
           </div>
           <div class="quota-row">
-            <div class="quota-head"><strong>Amazon SQS (1M req/mo Always Free, 20s long-poll)</strong><span class="mono" id="qSqs">—</span></div>
+            <div class="quota-head"><strong>Amazon SQS (20s Long-Polling Requests)</strong><span class="mono" id="qSqs">—</span></div>
             <div class="quota-track"><div class="quota-fill" id="bSqs" style="background:var(--compute);inline-size:14%;"></div></div>
           </div>
           <div class="quota-row">
-            <div class="quota-head"><strong>Step Functions (4,000 transitions/mo Always Free)</strong><span class="mono" id="qSfn">—</span></div>
+            <div class="quota-head"><strong>Step Functions (State Transitions)</strong><span class="mono" id="qSfn">—</span></div>
             <div class="quota-track"><div class="quota-fill" id="bSfn" style="background:var(--data);inline-size:8%;"></div></div>
           </div>
           <div class="quota-row">
@@ -547,7 +547,7 @@
             <div class="quota-track"><div class="quota-fill" id="bS3" style="background:var(--edge);inline-size:1%;"></div></div>
           </div>
           <div class="callout" id="costVerdict" style="margin-block-start:1rem;margin-block-end:0;">
-            <strong>Estimated AWS Bill: $0.00 / mo</strong> — Well inside Always-Free limits (plus 12-mo Free EC2 <code>t3.micro</code> worker).
+            <strong>Healthy Capacity Headroom</strong> — 24h lifecycle retention and long polling keep active footprint minimal as volume grows.
           </div>
         </div>
       </section>
@@ -559,25 +559,25 @@
 
         <div tabindex="0" role="region" aria-labelledby="svc-cap" class="table-wrapper">
           <table>
-            <caption id="svc-cap">LeaseGuard AWS Services &amp; Free-Tier Boundaries</caption>
+            <caption id="svc-cap">LeaseGuard AWS Services &amp; Key Design Decisions</caption>
             <thead>
-              <tr><th>Service</th><th>Free Tier</th><th>Job in LeaseGuard</th><th>Gotcha Avoided</th></tr>
+              <tr><th>Service</th><th>Pattern</th><th>Job in LeaseGuard</th><th>Architectural Benefit</th></tr>
             </thead>
             <tbody>
-              <tr><th>CloudFront + S3</th><td data-label="Free Tier">1 TB/mo · 5 GB S3</td><td data-label="Job">HTTPS SPA hosting via OAC + encrypted PDF vault</td><td data-label="Gotcha">Public bucket disabled; 24h lifecycle purge prevents bloat</td></tr>
-              <tr><th>API Gateway + Lambda</th><td data-label="Free Tier">1M req/mo Always Free</td><td data-label="Job">Presign URLs, fetch reviews, delete jobs, LLM task</td><td data-label="Gotcha">HTTP API (not REST API) + presigned S3 bypasses 10 MB body cap</td></tr>
-              <tr><th>SQS + DLQ</th><td data-label="Free Tier">1M req/mo Always Free</td><td data-label="Job">Buffers S3 upload events; retries poison PDFs 3×</td><td data-label="Gotcha"><code>WaitTimeSeconds=20</code> prevents empty-poll request storms</td></tr>
-              <tr><th>EC2 (<code>t3.micro</code>)</th><td data-label="Free Tier">750 h/mo (12 mo)</td><td data-label="Job">Dockerized <code>PyMuPDF</code> + <code>Tesseract</code> OCR worker</td><td data-label="Gotcha">Default VPC public subnet — <strong>no NAT Gateway ($32/mo trap!)</strong></td></tr>
-              <tr><th>Step Functions</th><td data-label="Free Tier">4,000 trans/mo Free</td><td data-label="Job">Orchestrates analysis, retries &amp; failure persistence</td><td data-label="Gotcha">Compact 6-state graph = 666 free reviews/mo</td></tr>
-              <tr><th>DynamoDB</th><td data-label="Free Tier">25 GB · 25 RCU/WCU</td><td data-label="Job">Job state, clause flags, overall score + 24h TTL</td><td data-label="Gotcha">Provisioned Free-Tier mode (not On-Demand) where appropriate</td></tr>
-              <tr><th>Cognito</th><td data-label="Free Tier">10K+ MAUs Free</td><td data-label="Job">Optional sign-in for personal review history</td><td data-label="Gotcha">Guest token mode lets recruiters try immediately w/o signup</td></tr>
-              <tr><th>CloudWatch + Budgets</th><td data-label="Free Tier">Basic logs &amp; alarms</td><td data-label="Job">DLQ depth alarm + <code>$1</code> billing threshold alert</td><td data-label="Gotcha">7-day log retention cap avoids accumulating storage charges</td></tr>
+              <tr><th>CloudFront + S3</th><td data-label="Pattern">Edge CDN · OAC</td><td data-label="Job">HTTPS SPA hosting + encrypted PDF vault</td><td data-label="Architectural Benefit">Private buckets; 24h lifecycle purge prevents stale storage</td></tr>
+              <tr><th>API Gateway + Lambda</th><td data-label="Pattern">HTTP API · Serverless</td><td data-label="Job">Presign URLs, fetch reviews, delete jobs, LLM task</td><td data-label="Architectural Benefit">Presigned S3 URLs bypass gateway body limits cleanly</td></tr>
+              <tr><th>SQS + DLQ</th><td data-label="Pattern">Decoupled Queue</td><td data-label="Job">Buffers S3 upload events; retries poison PDFs 3×</td><td data-label="Architectural Benefit"><code>WaitTimeSeconds=20</code> prevents empty-poll request storms</td></tr>
+              <tr><th>EC2 (<code>t3.micro</code>)</th><td data-label="Pattern">Container Worker</td><td data-label="Job">Dockerized <code>PyMuPDF</code> + <code>Tesseract</code> OCR worker</td><td data-label="Architectural Benefit">Persistent worker eliminates cold starts &amp; Lambda timeout caps</td></tr>
+              <tr><th>Step Functions</th><td data-label="Pattern">Orchestration</td><td data-label="Job">Coordinates analysis, retries &amp; failure persistence</td><td data-label="Architectural Benefit">Compact 6-state graph with explicit catch/fallback branch</td></tr>
+              <tr><th>DynamoDB</th><td data-label="Pattern">NoSQL + TTL</td><td data-label="Job">Job state, clause flags, overall score + 24h TTL</td><td data-label="Architectural Benefit">Low-latency reads via owner GSI &amp; automatic expiry</td></tr>
+              <tr><th>Cognito</th><td data-label="Pattern">Managed Auth</td><td data-label="Job">Optional sign-in for personal review history</td><td data-label="Architectural Benefit">Seamless guest mode alongside authenticated workspaces</td></tr>
+              <tr><th>CloudWatch + Budgets</th><td data-label="Pattern">Observability</td><td data-label="Job">DLQ depth alarm &amp; spend anomaly alerts</td><td data-label="Architectural Benefit">7-day log retention keeps telemetry lean &amp; searchable</td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="callout warn">
-          <strong>Why We Swapped Bedrock &amp; Textract:</strong> Bedrock has no free tier and Textract expires after 3 months (`100` table pages/mo). LeaseGuard defaults to <strong>Gemini 3.1 Flash-Lite</strong> + <strong>PyMuPDF/Tesseract</strong> behind clean provider interfaces so enterprise deployments can flip one env var (`OCR_ENGINE=textract`, `LLM_PROVIDER=bedrock`).
+          <strong>Pluggable Extraction &amp; LLM Providers:</strong> LeaseGuard runs <strong>Gemini 3.1 Flash-Lite</strong> + <strong>PyMuPDF/Tesseract</strong> behind clean provider interfaces so deployments can swap to <strong>Amazon Textract</strong> or <strong>Amazon Bedrock</strong> via environment configuration.
         </div>
       </section>
 
@@ -631,7 +631,7 @@
 ├── infra/          # Modular Terraform IaC (S3, SQS+DLQ, Lambda, SFN, EC2, DynamoDB, CF, Cognito, Budgets)
 ├── samples/        # 3 synthetic contracts (apartment lease, SWE offer letter, freelance NDA)
 ├── scripts/        # LocalStack setup &amp; Playwright screenshot capture
-└── docker-compose.yml   # LocalStack + API + EC2-mirror worker + Web UI ($0 local dev)</code></pre>
+└── docker-compose.yml   # LocalStack + API + EC2-mirror worker + Web UI</code></pre>
       </section>
 
       <!-- 08 ROADMAP -->
@@ -643,7 +643,7 @@
           <article class="phase"><div class="phase-head"><strong>Worker &amp; Risk Engine</strong><span class="phase-badge">Phase 2</span></div><ul><li>Dockerized PyMuPDF + Tesseract SQS worker</li><li>Gemini 3.1 Flash-Lite + Bedrock adapter</li><li>Bounding-box + rewrite JSON tests</li></ul></article>
           <article class="phase"><div class="phase-head"><strong>Lambda + LocalStack</strong><span class="phase-badge">Phase 3</span></div><ul><li>5 Lambda API handlers + SFN state machine</li><li>LocalStack S3/SQS/DynamoDB compose stack</li><li>Full local event-driven integration test</li></ul></article>
           <article class="phase"><div class="phase-head"><strong>PDF Viewer UI</strong><span class="phase-badge">Phase 4</span></div><ul><li>Presigned drag-drop upload &amp; live progress</li><li>Split-pane <code>pdf.js</code> red-flag bbox overlays</li><li>Negotiation rewrite copy + instant delete</li></ul></article>
-          <article class="phase"><div class="phase-head"><strong>Terraform &amp; Live AWS</strong><span class="phase-badge">Phase 5</span></div><ul><li>Modular HCL + <code>$1</code> AWS Budget guardrail</li><li>Deploy, run live review, capture evidence</li><li><code>terraform destroy</code> → $0.00 lingering bill</li></ul></article>
+          <article class="phase"><div class="phase-head"><strong>Terraform &amp; Live AWS</strong><span class="phase-badge">Phase 5</span></div><ul><li>Modular HCL + CloudWatch/alert guardrails</li><li>Deploy, run live review &amp; verify pipeline</li><li>Reproducible <code>terraform destroy</code> cleanup</li></ul></article>
           <article class="phase"><div class="phase-head"><strong>CI, Docs &amp; GitHub</strong><span class="phase-badge">Phase 6</span></div><ul><li>Playwright screenshots + README + CI</li><li>Push public <code>Shivang244/leaseguard</code></li><li>Drop-in 2-line resume LaTeX snippet</li></ul></article>
         </div>
       </section>
@@ -712,7 +712,7 @@
     mql.addEventListener("change", renderTheme);
     renderTheme();
 
-    // Free-Tier Quota Calculator
+    // Monthly Usage & Capacity Estimator
     const docsR = document.getElementById("docsRange");
     const pagesR = document.getElementById("pagesRange");
     const updateQ = () => {
@@ -739,8 +739,8 @@
 
       const within = sfnTrans <= 4000 && lambdaReq <= 1_000_000 && sqsReq <= 1_000_000;
       document.getElementById("costVerdict").innerHTML = within
-        ? `<strong>Estimated AWS Bill: $0.00 / mo</strong> — Every Always-Free quota has ample headroom (plus 12-mo Free EC2 <code>t3.micro</code> worker).`
-        : `<strong>Note:</strong> High volume nears Step Functions 4,000 free transitions/mo (~$${((sfnTrans - 4000) / 1000 * 0.025).toFixed(2)}/mo overage).`;
+        ? `<strong>Healthy Capacity Headroom</strong> — Active storage stays compact via 24h TTL and long-polling keeps queue traffic efficient.`
+        : `<strong>Scale Note:</strong> At this volume, consider switching DynamoDB to On-Demand capacity and adding SQS-driven EC2 Auto Scaling.`;
     };
     docsR.addEventListener("input", updateQ);
     pagesR.addEventListener("input", updateQ);

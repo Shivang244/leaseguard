@@ -107,7 +107,7 @@ export default function App() {
           <div>
             <div>LeaseGuard</div>
             <div style={{ fontSize: "0.68rem", color: "var(--muted)", fontWeight: 500 }} className="mono">
-              AWS Free-Tier · ap-south-1
+              AWS Serverless + EC2 · ap-south-1
             </div>
           </div>
         </div>

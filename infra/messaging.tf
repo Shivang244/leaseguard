@@ -4,7 +4,7 @@ resource "aws_sqs_queue" "dlq" {
   message_retention_seconds = 604800 # 7 days
 }
 
-# Main OCR Jobs Queue (Free-Tier friendly 20s long polling)
+# Main OCR Jobs Queue (20s long polling minimizes empty receives)
 resource "aws_sqs_queue" "jobs" {
   name                       = "${var.project_name}-ocr-jobs-${var.environment}"
   visibility_timeout_seconds = 180

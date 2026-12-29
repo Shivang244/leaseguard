@@ -101,7 +101,7 @@ def main() -> None:
         resp = sqs.receive_message(
             QueueUrl=queue_url,
             MaxNumberOfMessages=1,
-            WaitTimeSeconds=20,  # Free-Tier friendly long polling!
+            WaitTimeSeconds=20,  # Long polling cuts unnecessary empty receives
         )
         for msg in resp.get("Messages", []):
             body = json.loads(msg["Body"])

@@ -1,5 +1,5 @@
 services:
-  # LocalStack mirrors S3, SQS, and DynamoDB locally at $0 cost
+  # LocalStack mirrors S3, SQS, and DynamoDB locally
   localstack:
     image: localstack/localstack:4
     ports:

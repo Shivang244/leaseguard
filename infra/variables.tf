@@ -15,13 +15,13 @@ variable "environment" {
 }
 
 variable "alert_email" {
-  description = "Email for $1 AWS Budget & DLQ CloudWatch alarms"
+  description = "Email for AWS CloudWatch & billing threshold alarms"
   type        = string
   default     = "replace-me@example.com"
 }
 
 variable "gemini_api_key" {
-  description = "Free-tier Gemini API key injected into Analyzer Lambda (set via TF_VAR_gemini_api_key)"
+  description = "Gemini API key injected into Analyzer Lambda (set via TF_VAR_gemini_api_key)"
   type        = string
   sensitive   = true
   default     = ""
@@ -33,7 +33,7 @@ variable "gemini_model" {
 }
 
 variable "ec2_instance_type" {
-  description = "Free-tier eligible EC2 type for the Dockerized OCR worker"
+  description = "EC2 instance type for the Dockerized OCR worker"
   type        = string
   default     = "t3.micro"
 }

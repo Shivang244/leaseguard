@@ -1,4 +1,4 @@
-"""Clause risk analyzer: Gemini free-tier primary, deterministic rule fallback, optional Bedrock."""
+"""Clause risk analyzer: Gemini primary, deterministic rule fallback, optional Bedrock."""
 
 from __future__ import annotations
 

@@ -61,7 +61,7 @@ resource "aws_s3_bucket_public_access_block" "web" {
   restrict_public_buckets = true
 }
 
-# DynamoDB Reviews Table (Always Free: 25 GB, 25 RCU/WCU) with 24h TTL
+# DynamoDB Reviews Table (provisioned capacity + owner GSI) with 24h TTL
 resource "aws_dynamodb_table" "reviews" {
   name           = "${var.project_name}-reviews-${var.environment}"
   billing_mode   = "PROVISIONED"
